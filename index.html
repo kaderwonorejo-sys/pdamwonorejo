@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal PDAM Desa Wonorejo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-dark: #09323d;
+      --accent: #e36414;
+      --bg: #f4f7f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe3e8;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand small { opacity: .88; font-size: .82rem; }
+    .status-lamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.28);
+    }
+    .status-lamp .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239,68,68,.95);
+      transition: background-color .2s ease, box-shadow .2s ease;
+    }
+    .status-lamp.connected .dot {
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34,197,94,.95);
+    }
+    .wrap { max-width: 1120px; margin: 18px auto; padding: 0 16px 48px; }
+    .banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: .9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .badge {
+      background: #dc2626;
+      color: #fff;
+      font-size: .74rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .card h2, .card h3 { margin-top: 0; color: var(--primary-dark); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: .92rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: .9rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-err { background: var(--err); color: #fff; }
+    .btn-ghost { background: #e2e8f0; color: #0f172a; }
+    .btn-sm { padding: 6px 10px; font-size: .82rem; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; color: var(--primary-dark); }
+    .table-wrap { overflow-x: auto; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .tag.LUNAS { background: #dcfce7; color: #166534; }
+    .tag.MENUNGGU_VERIFIKASI, .tag.SETOR_PETUGAS, .tag.MENUNGGU_PENGGANTIAN { background: #fef3c7; color: #92400e; }
+    .tag.DITOLAK { background: #fee2e2; color: #991b1b; }
+    .tag.SELESAI { background: #dbeafe; color: #1e40af; }
+    #mapPicker {
+      height: 300px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      background: #e2e8f0;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .kpi small { color: var(--muted); display: block; }
+    .kpi strong { font-size: 1.25rem; color: var(--primary-dark); }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 9999;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.22);
+      max-width: 360px;
+      display: none;
+    }
+    .hidden { display: none !important; }
+    .chart-bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 16px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .bar { width: 100%; max-width: 54px; background: var(--primary); border-radius: 8px 8px 0 0; min-height: 6px; }
+    @media print {
+      header, .tabs, .banner, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Portal PDAM Desa Wonorejo</h1>
+        <small>Layanan Tagihan Warga, Pencatatan Meter &amp; Pengaduan Gangguan</small>
+      </div>
+      <div class="status-lamp" id="syncStatus" role="status" aria-label="Status koneksi" title="Tidak terhubung">
+        <span class="dot"></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="banner" id="announcementBanner">
+      <span id="announcementText">Memuat pengumuman resmi PDAM Desa Wonorejo...</span>
+      <button class="btn-ghost btn-sm no-print" onclick="refreshAll(true)">Refresh Data</button>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" data-tab="warga" onclick="switchTab('warga')">Cek Tagihan Warga</button>
+      <button class="tab-btn" data-tab="aduan" onclick="switchTab('aduan')">Lapor Gangguan</button>
+      <button class="tab-btn" data-tab="internal" onclick="switchTab('internal')">
+        Panel Petugas / Admin / Master
+        <span class="badge hidden" id="navAlertBadge">0</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: WARGA -->
+    <section id="tab-warga" class="tab-panel">
+      <div class="card">
+        <h2>Cek Tagihan &amp; Riwayat Pemakaian</h2>
+        <div class="grid-2">
+          <div>
+            <label for="wargaIdInput">ID Pelanggan</label>
+            <input id="wargaIdInput" placeholder="Contoh: WNR-001" autocomplete="off" />
+          </div>
+          <div>
+            <label for="wargaWa4Input">4 Digit Terakhir No. WhatsApp</label>
+            <input id="wargaWa4Input" maxlength="4" placeholder="Contoh: 7890" autocomplete="off" />
+          </div>
+        </div>
+        <div class="row-actions" style="margin-top:12px;">
+          <button class="btn-primary" onclick="cekTagihanWarga()">Cari Tagihan</button>
+          <button class="btn-ghost" onclick="window.print()">Cetak Struk</button>
+        </div>
+      </div>
+
+      <div id="wargaResult" class="card hidden">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 id="wargaNama">-</h3>
+            <div id="wargaMeta" style="color:var(--muted);font-size:.9rem;">-</div>
+          </div>
+          <div style="text-align:right;">
+            <small>Rekening Pembayaran</small><br />
+            <strong id="rekInfo">-</strong>
+          </div>
+        </div>
+
+        <h3 style="margin-top:16px;">Grafik Pemakaian (m³)</h3>
+        <div id="wargaChart" class="chart-bars"></div>
+
+        <h3 style="margin-top:16px;">Daftar Tagihan</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID Tagihan</th><th>Periode</th><th>Meter</th><th>m³</th>
+                <th>Total</th><th>Status</th><th>Bukti</th>
+              </tr>
+            </thead>
+            <tbody id="wargaTagihanBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:16px;background:#f8fafc;">
+          <h3>Unggah Bukti Transfer / QRIS</h3>
+          <div class="grid-3">
+            <div>
+              <label for="buktiTagihanSelect">Pilih Tagihan</label>
+              <select id="buktiTagihanSelect"></select>
+            </div>
+            <div>
+              <label for="buktiMetodeSelect">Metode</label>
+              <select id="buktiMetodeSelect">
+                <option value="TRANSFER">TRANSFER</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div>
+              <label for="buktiFileInput">Foto Bukti Bayar</label>
+              <input id="buktiFileInput" type="file" accept="image/*" />
+            </div>
+          </div>
+          <button class="btn-ok" style="margin-top:10px;" onclick="kirimBuktiBayar()">Kirim Bukti Bayar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LAPOR GANGGUAN -->
+    <section id="tab-aduan" class="tab-panel hidden">
+      <div class="card">
+        <h2>Lapor Gangguan Air / Pipa</h2>
+        <div class="grid-3">
+          <div>
+            <label for="aduanTipe">Tipe Lokasi</label>
+            <select id="aduanTipe" onchange="toggleAduanLocation()">
+              <option value="RUMAH">Rumah Pelanggan</option>
+              <option value="JALAN_FASUM">Jalan / Fasilitas Umum</option>
+            </select>
+          </div>
+          <div>
+            <label for="aduanKategori">Kategori</label>
+            <select id="aduanKategori">
+              <option value="Pipa Bocor">Pipa Bocor</option>
+              <option value="Air Mati">Air Mati</option>
+              <option value="Meteran Rusak">Meteran Rusak</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label for="aduanWa">No. WA Pelapor</label>
+            <input id="aduanWa" placeholder="62812..." />
+          </div>
+        </div>
+
+        <div id="aduanRumahBox" class="grid-2" style="margin-top:12px;">
+          <div>
+            <label for="aduanIdPelanggan">ID Pelanggan</label>
+            <input id="aduanIdPelanggan" placeholder="WNR-001" />
+          </div>
+          <div>
+            <label for="aduanNamaRumah">Nama Pelapor</label>
+            <input id="aduanNamaRumah" placeholder="Nama lengkap" />
+          </div>
+        </div>
+
+        <div id="aduanJalanBox" class="hidden" style="margin-top:12px;">
+          <div class="grid-2">
+            <div>
+              <label for="aduanNamaJalan">Nama Pelapor</label>
+              <input id="aduanNamaJalan" placeholder="Contoh: Ibu Siti" />
+            </div>
+            <div>
+              <label for="aduanPatokan">Patokan Lokasi</label>
+              <input id="aduanPatokan" placeholder="Contoh: Depan Mushola Al-Ikhlas RT 03" />
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button type="button" class="btn-ghost btn-sm" onclick="pusatkanGPS()">Pusatkan ke Lokasi GPS Saya</button>
+            <span id="koordinatLabel" style="font-size:.85rem;color:var(--muted);">Geser pin merah pada peta</span>
+          </div>
+          <div id="mapPicker"></div>
+          <div style="margin-top:8px;">
+            <label for="aduanLinkMaps">Link Google Maps (otomatis dari pin / bisa diedit)</label>
+            <input id="aduanLinkMaps" placeholder="https://www.google.com/maps?q=-7.95,112.61" />
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label for="aduanDeskripsi">Deskripsi Gangguan</label>
+          <textarea id="aduanDeskripsi" placeholder="Jelaskan kondisi air atau lokasi kebocoran..."></textarea>
+        </div>
+        <button class="btn-accent" style="margin-top:12px;" onclick="kirimAduan()">Kirim Laporan Gangguan</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: INTERNAL -->
+    <section id="tab-internal" class="tab-panel hidden">
+      <div id="loginBox" class="card">
+        <h2>Login Petugas / Bendahara / Master Key</h2>
+        <div class="grid-3">
+          <div>
+            <label for="loginId">ID User</label>
+            <input id="loginId" placeholder="ID User" autocomplete="off" />
+          </div>
+          <div>
+            <label for="loginPin">PIN</label>
+            <input id="loginPin" type="password" placeholder="PIN" autocomplete="off" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn-primary" style="width:100%;" onclick="loginInternal()">Masuk</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="internalDashboard" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;">
+            <div>
+              <h2 id="sessionTitle" style="margin:0;">-</h2>
+              <small id="sessionMeta" style="color:var(--muted);">-</small>
+            </div>
+            <button class="btn-ghost btn-sm" onclick="logoutInternal()">Keluar</button>
+          </div>
+          <div class="grid-3" style="margin-top:14px;">
+            <div class="kpi"><small>Total Tagihan</small><strong id="kpiTagihan">0</strong></div>
+            <div class="kpi"><small>Menunggu Verifikasi / Setor</small><strong id="kpiPendingBayar">0</strong></div>
+            <div class="kpi"><small>Gangguan Aktif</small><strong id="kpiAduanAktif">0</strong></div>
+          </div>
+        </div>
+
+        <!-- Catat Meter & Titipan Tunai -->
+        <div class="card">
+          <h3>Catat Meter &amp; Titipan Tunai</h3>
+          <div class="grid-3">
+            <div>
+              <label for="meterPelanggan">ID Pelanggan</label>
+              <input id="meterPelanggan" placeholder="WNR-001" />
+            </div>
+            <div>
+              <label for="meterPeriode">Periode (YYYY-MM)</label>
+              <input id="meterPeriode" placeholder="2027-01" />
+            </div>
+            <div>
+              <label for="meterKini">Meter Kini</label>
+              <input id="meterKini" type="number" placeholder="150" />
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="meterMetode">Metode Bayar Awal</label>
+              <select id="meterMetode">
+                <option value="TRANSFER">TRANSFER</option>
+                <option value="TUNAI">TUNAI</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div>
+              <label for="meterFoto">Foto Meteran (Opsional)</label>
+              <input id="meterFoto" type="file" accept="image/*" />
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:10px;">
+            <button class="btn-primary" onclick="submitCatatMeter()">Simpan Catatan Meter</button>
+          </div>
+        </div>
+
+        <!-- Tabel Tagihan & Verifikasi -->
+        <div class="card">
+          <h3>Kelola Tagihan &amp; Verifikasi Pembayaran</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Tagihan</th><th>Pelanggan</th><th>Periode</th><th>Total</th>
+                  <th>Status</th><th>Bukti</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="internalTagihanBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Kelola Gangguan -->
+        <div class="card">
+          <h3>Kelola Gangguan &amp; Penugasan <span class="badge" id="aduanBadge">0</span></h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Lokasi / Pelapor</th><th>Kategori</th><th>Maps</th>
+                  <th>Petugas</th><th>Status</th><th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="internalAduanBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Master Key Settings & Audit Log -->
+        <div id="masterPanel" class="hidden">
+          <div class="card">
+            <h3>Pengaturan Master Key (Tarif &amp; Pengumuman)</h3>
+            <div class="grid-3">
+              <div><label>Tarif 0–10 m³</label><input id="trf0_10" type="number" /></div>
+              <div><label>Tarif 11–20 m³</label><input id="trf11_20" type="number" /></div>
+              <div><label>Tarif &gt;20 m³</label><input id="trf20" type="number" /></div>
+              <div><label>Abonemen</label><input id="trfAbonemen" type="number" /></div>
+              <div><label>Banner Aktif</label><select id="trfBanner"><option value="YA">YA</option><option value="TIDAK">TIDAK</option></select></div>
+              <div><label>Info Rekening</label><input id="trfRek" /></div>
+            </div>
+            <div style="margin-top:10px;">
+              <label>Teks Pengumuman Warga</label>
+              <input id="trfPengumuman" />
+            </div>
+            <button class="btn-warn" style="margin-top:10px;" onclick="simpanTarifMaster()">Simpan Pengaturan (Catat Audit Log)</button>
+          </div>
+
+          <div class="card">
+            <h3>Audit Log (200 Terbaru)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Waktu</th><th>User</th><th>Role</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
+                <tbody id="auditBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwg7AJ8AsNXTsE5WwtfWUlEfmOlDNU9Fn0YNtFhFbAUFbk32oCpO-KctEnNoA_PS5bKtA/exec";
+
+    const STATE = {
+      tarif: {},
+      warga: [],
+      users: [],
+      tagihan: [],
+      aduan: [],
+      session: null,
+      wargaCurrent: null,
+      map: null,
+      marker: null
+    };
+
+    function setConnectionLamp(connected) {
+      const el = document.getElementById("syncStatus");
+      el.classList.toggle("connected", Boolean(connected));
+      el.title = connected ? "Terhubung" : "Tidak terhubung";
+      el.setAttribute("aria-label", connected ? "Terhubung" : "Tidak terhubung");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+    }
+
+    function formatRupiah(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    async function apiGet(params = {}) {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${API_URL}?${qs}`, { method: "GET" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "Gagal memuat data.");
+      return data;
+    }
+
+    async function apiPost(payload = {}) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "Gagal memproses permintaan.");
+      return data;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== `tab-${name}`));
+      if (name === "aduan") toggleAduanLocation();
+    }
+
+    async function refreshAll(showToast = false) {
+      try {
+        const data = await apiGet({ action: "bootstrap" });
+        STATE.tarif = data.tarif || {};
+        STATE.warga = data.warga || [];
+        STATE.users = data.users || [];
+        STATE.tagihan = data.tagihan || [];
+        STATE.aduan = data.aduan || [];
+        setConnectionLamp(true);
+        renderBannerAndTarif();
+        renderInternal();
+        if (showToast) toast("Data diperbarui.");
+      } catch (err) {
+        setConnectionLamp(false);
+        if (showToast) toast(err.message);
+      }
+    }
+
+    function renderBannerAndTarif() {
+      const t = STATE.tarif || {};
+      const active = String(t.Banner_Aktif || "YA").toUpperCase() === "YA";
+      const banner = document.getElementById("announcementBanner");
+      banner.classList.toggle("hidden", !active);
+      document.getElementById("announcementText").textContent =
+        t.Teks_Pengumuman || "Selamat datang di Portal PDAM Desa Wonorejo.";
+      document.getElementById("rekInfo").textContent =
+        t.Info_Rekening || "BRI 1234-5678-9012 a.n. BUMDes Wonorejo";
+
+      if (STATE.session && STATE.session.Role === "MASTER") {
+        document.getElementById("trf0_10").value = t.Tarif_0_10 ?? 1500;
+        document.getElementById("trf11_20").value = t.Tarif_11_20 ?? 2500;
+        document.getElementById("trf20").value = t.Tarif_Diatas_20 ?? 4000;
+        document.getElementById("trfAbonemen").value = t.Abonemen ?? 5000;
+        document.getElementById("trfBanner").value = t.Banner_Aktif || "YA";
+        document.getElementById("trfRek").value = t.Info_Rekening || "";
+        document.getElementById("trfPengumuman").value = t.Teks_Pengumuman || "";
+      }
+    }
+
+    async function cekTagihanWarga() {
+      const id = document.getElementById("wargaIdInput").value.trim().toUpperCase();
+      const wa4 = document.getElementById("wargaWa4Input").value.trim();
+      if (!id || wa4.length !== 4) return toast("Isi ID Pelanggan dan 4 digit terakhir WA.");
+      try {
+        const res = await apiGet({ action: "cek_tagihan", id, wa4 });
+        setConnectionLamp(true);
+        STATE.wargaCurrent = res;
+        renderWargaResult(res);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    function renderWargaResult(res) {
+      const box = document.getElementById("wargaResult");
+      box.classList.remove("hidden");
+      const w = res.warga;
+      document.getElementById("wargaNama").textContent = `${w.Nama_Lengkap} (${w.ID_Pelanggan})`;
+      document.getElementById("wargaMeta").textContent = `${w.RT_RW} — ${w.Alamat_Singkat} • WA: ${w.WA_Masked}`;
+
+      const tagihan = res.tagihan || [];
+      const chart = document.getElementById("wargaChart");
+      const maxPem = Math.max(1, ...tagihan.map(t => Number(t.Pemakaian || 0)));
+      chart.innerHTML = tagihan.length
+        ? tagihan.map(t => {
+            const h = Math.max(10, Math.round((Number(t.Pemakaian || 0) / maxPem) * 110));
+            return `<div class="bar-col"><div class="bar" style="height:${h}px"></div><small>${t.Periode} (${t.Pemakaian || 0}m³)</small></div>`;
+          }).join("")
+        : "<small>Belum ada riwayat pemakaian.</small>";
+
+      const tbody = document.getElementById("wargaTagihanBody");
+      const select = document.getElementById("buktiTagihanSelect");
+      select.innerHTML = "";
+      tbody.innerHTML = tagihan.map(t => {
+        if (t.Status_Bayar !== "LUNAS") {
+          select.innerHTML += `<option value="${t.ID_Tagihan}">${t.ID_Tagihan} (${t.Periode})</option>`;
+        }
+        const buktiLink = t.Bukti_Bayar_URL ? `<a href="${t.Bukti_Bayar_URL}" target="_blank">Lihat</a>` : "-";
+        return `<tr>
+          <td>${t.ID_Tagihan}</td><td>${t.Periode}</td>
+          <td>${t.Meter_Lalu} → ${t.Meter_Kini}</td><td>${t.Pemakaian}</td>
+          <td>${formatRupiah(t.Total_Tagihan)}</td>
+          <td><span class="tag ${t.Status_Bayar}">${t.Status_Bayar}</span></td>
+          <td>${buktiLink}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7">Belum ada tagihan.</td></tr>`;
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function kirimBuktiBayar() {
+      const id_tagihan = document.getElementById("buktiTagihanSelect").value;
+      const metode_bayar = document.getElementById("buktiMetodeSelect").value;
+      const file = document.getElementById("buktiFileInput").files[0];
+      if (!id_tagihan || !file) return toast("Pilih tagihan dan file bukti bayar.");
+      try {
+        const bukti_base64 = await fileToBase64(file);
+        await apiPost({ action: "upload_bukti_bayar", id_tagihan, metode_bayar, bukti_base64, bukti_mime: file.type });
+        toast("Bukti bayar berhasil dikirim.");
+        await refreshAll();
+        await cekTagihanWarga();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    function toggleAduanLocation() {
+      const tipe = document.getElementById("aduanTipe").value;
+      const isJalan = tipe === "JALAN_FASUM";
+      document.getElementById("aduanRumahBox").classList.toggle("hidden", isJalan);
+      document.getElementById("aduanJalanBox").classList.toggle("hidden", !isJalan);
+      if (isJalan) initMapPicker();
+    }
+
+    function initMapPicker() {
+      try {
+        if (!window.L) return;
+        const latDefault = -7.953, lngDefault = 112.616;
+        if (!STATE.map) {
+          STATE.map = L.map("mapPicker").setView([latDefault, lngDefault], 15);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap"
+          }).addTo(STATE.map);
+          STATE.marker = L.marker([latDefault, lngDefault], { draggable: true }).addTo(STATE.map);
+          const syncCoords = (lat, lng) => {
+            document.getElementById("aduanLinkMaps").value = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+            document.getElementById("koordinatLabel").textContent = `Koordinat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+          };
+          syncCoords(latDefault, lngDefault);
+          STATE.marker.on("dragend", () => {
+            const p = STATE.marker.getLatLng();
+            syncCoords(p.lat, p.lng);
+          });
+          STATE.map.on("click", (e) => {
+            STATE.marker.setLatLng(e.latlng);
+            syncCoords(e.latlng.lat, e.latlng.lng);
+          });
+        }
+        setTimeout(() => STATE.map && STATE.map.invalidateSize(), 150);
+      } catch (e) {}
+    }
+
+    function pusatkanGPS() {
+      if (!navigator.geolocation) return toast("Browser tidak mendukung GPS.");
+      navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        if (STATE.map && STATE.marker) {
+          STATE.map.setView([lat, lng], 17);
+          STATE.marker.setLatLng([lat, lng]);
+        }
+        document.getElementById("aduanLinkMaps").value = `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
+        document.getElementById("koordinatLabel").textContent = `GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      }, () => toast("Gagal mengambil lokasi GPS."));
+    }
+
+    async function kirimAduan() {
+      const tipe_lokasi = document.getElementById("aduanTipe").value;
+      const payload = {
+        action: "buat_aduan",
+        tipe_lokasi,
+        kategori: document.getElementById("aduanKategori").value,
+        no_wa_pelapor: document.getElementById("aduanWa").value.trim(),
+        id_pelanggan: tipe_lokasi === "RUMAH" ? document.getElementById("aduanIdPelanggan").value.trim().toUpperCase() : "-",
+        nama_pelapor: tipe_lokasi === "RUMAH" ? document.getElementById("aduanNamaRumah").value.trim() : document.getElementById("aduanNamaJalan").value.trim(),
+        patokan_lokasi: tipe_lokasi === "JALAN_FASUM" ? document.getElementById("aduanPatokan").value.trim() : "",
+        link_maps: tipe_lokasi === "JALAN_FASUM" ? document.getElementById("aduanLinkMaps").value.trim() : "",
+        deskripsi: document.getElementById("aduanDeskripsi").value.trim()
+      };
+      try {
+        const res = await apiPost(payload);
+        toast(`Laporan terkirim: ${res.id_aduan}`);
+        document.getElementById("aduanDeskripsi").value = "";
+        await refreshAll();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function loginInternal() {
+      const id_user = document.getElementById("loginId").value.trim().toUpperCase();
+      const pin = document.getElementById("loginPin").value.trim();
+      try {
+        const res = await apiPost({ action: "login", id_user, pin });
+        STATE.session = { ...res.user, PIN: pin };
+        document.getElementById("loginPin").value = "";
+        toast(`Selamat datang, ${res.user.Nama_User}`);
+        renderInternal();
+        if (res.user.Role === "MASTER") loadAuditLog();
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    function logoutInternal() {
+      STATE.session = null;
+      document.getElementById("loginId").value = "";
+      document.getElementById("loginPin").value = "";
+      renderInternal();
+    }
+
+    function renderInternal() {
+      const aktifAduan = (STATE.aduan || []).filter(a => a.Status && a.Status !== "SELESAI");
+      const navBadge = document.getElementById("navAlertBadge");
+      const aduanBadge = document.getElementById("aduanBadge");
+      navBadge.textContent = aktifAduan.length;
+      aduanBadge.textContent = aktifAduan.length;
+      navBadge.classList.toggle("hidden", aktifAduan.length === 0);
+
+      const s = STATE.session;
+      document.getElementById("loginBox").classList.toggle("hidden", !!s);
+      document.getElementById("internalDashboard").classList.toggle("hidden", !s);
+      if (!s) return;
+
+      document.getElementById("sessionTitle").textContent = `${s.Nama_User} (${s.ID_User})`;
+      document.getElementById("sessionMeta").textContent = `Role: ${s.Role} • Wilayah: ${s.Wilayah_Tugas}`;
+      document.getElementById("masterPanel").classList.toggle("hidden", s.Role !== "MASTER");
+
+      const tagihan = STATE.tagihan || [];
+      document.getElementById("kpiTagihan").textContent = tagihan.length;
+      document.getElementById("kpiPendingBayar").textContent =
+        tagihan.filter(t => ["MENUNGGU_VERIFIKASI", "SETOR_PETUGAS"].includes(t.Status_Bayar)).length;
+      document.getElementById("kpiAduanAktif").textContent = aktifAduan.length;
+
+      const isAdmin = ["BENDAHARA", "MASTER"].includes(s.Role);
+
+      document.getElementById("internalTagihanBody").innerHTML = tagihan.map(t => {
+        const bukti = t.Bukti_Bayar_URL ? `<a href="${t.Bukti_Bayar_URL}" target="_blank">Bukti</a>` : "-";
+        const actions = [];
+        if (t.Status_Bayar === "BELUM_BAYAR") {
+          actions.push(`<button class="btn-warn btn-sm" onclick="setorTunai('${t.ID_Tagihan}')">Terima Tunai</button>`);
+        }
+        if (isAdmin && t.Status_Bayar !== "LUNAS") {
+          actions.push(`<button class="btn-ok btn-sm" onclick="verifikasiBayar('${t.ID_Tagihan}','LUNAS')">LUNAS</button>`);
+          actions.push(`<button class="btn-err btn-sm" onclick="verifikasiBayar('${t.ID_Tagihan}','DITOLAK')">TOLAK</button>`);
+        }
+        return `<tr>
+          <td>${t.ID_Tagihan}</td><td>${t.ID_Pelanggan}</td><td>${t.Periode}</td>
+          <td>${formatRupiah(t.Total_Tagihan)}</td>
+          <td><span class="tag ${t.Status_Bayar}">${t.Status_Bayar}</span></td>
+          <td>${bukti}</td><td><div class="row-actions">${actions.join("")}</div></td>
+        </tr>`;
+      }).join("");
+
+      const petugasOpts = (STATE.users || []).filter(u => u.Role === "PETUGAS")
+        .map(u => `<option value="${u.ID_User}">${u.ID_User}</option>`).join("");
+
+      document.getElementById("internalAduanBody").innerHTML = (STATE.aduan || []).map(a => {
+        const mapsLink = a.Link_Maps ? `<a href="${a.Link_Maps}" target="_blank">Maps</a>` : "-";
+        const waBtn = a.Petugas_Assigned ? `<button class="btn-ghost btn-sm" onclick="kirimWaPetugas('${a.ID_Aduan}')">WA</button>` : "";
+        let act = waBtn;
+        if (isAdmin) {
+          act += `<select id="assign_${a.ID_Aduan}" style="width:auto;padding:4px;">${petugasOpts}</select>
+            <button class="btn-primary btn-sm" onclick="tugaskanAduan('${a.ID_Aduan}')">Tugaskan</button>`;
+          if (a.Status === "MENUNGGU_PENGGANTIAN") {
+            act += `<button class="btn-ok btn-sm" onclick="prosesPenggantian('${a.ID_Aduan}',true)">Setujui Ganti</button>
+              <button class="btn-err btn-sm" onclick="prosesPenggantian('${a.ID_Aduan}',false)">Tolak</button>`;
+          }
+        } else if (a.Status !== "SELESAI") {
+          act += `<button class="btn-warn btn-sm" onclick="ajukanPenggantian('${a.ID_Aduan}')">Ajukan Ganti</button>
+            <button class="btn-ok btn-sm" onclick="selesaiAduan('${a.ID_Aduan}')">Selesai</button>`;
+        }
+        return `<tr>
+          <td>${a.ID_Aduan}</td><td>${a.Nama_Pelapor}<br><small>${a.Patokan_Lokasi || a.ID_Pelanggan}</small></td>
+          <td>${a.Kategori}</td><td>${mapsLink}</td><td>${a.Petugas_Assigned || "-"}</td>
+          <td><span class="tag ${a.Status}">${a.Status}</span></td>
+          <td><div class="row-actions">${act}</div></td>
+        </tr>`;
+      }).join("");
+
+      renderBannerAndTarif();
+    }
+
+    async function submitCatatMeter() {
+      const file = document.getElementById("meterFoto").files[0];
+      const foto_base64 = file ? await fileToBase64(file) : "";
+      try {
+        await apiPost({
+          action: "catat_meter",
+          id_user: STATE.session.ID_User,
+          pin: STATE.session.PIN,
+          id_pelanggan: document.getElementById("meterPelanggan").value.trim().toUpperCase(),
+          periode: document.getElementById("meterPeriode").value.trim(),
+          meter_kini: Number(document.getElementById("meterKini").value),
+          metode_bayar: document.getElementById("meterMetode").value,
+          foto_base64,
+          foto_mime: file ? file.type : "image/jpeg"
+        });
+        toast("Catatan meter tersimpan.");
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function setorTunai(id_tagihan) {
+      try {
+        await apiPost({ action: "setor_tunai", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_tagihan });
+        toast("Titipan tunai dicatat.");
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function verifikasiBayar(id_tagihan, status_bayar) {
+      const catatan = prompt("Catatan verifikasi (opsional):") || "";
+      try {
+        await apiPost({ action: "verifikasi_bayar", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_tagihan, status_bayar, catatan });
+        toast(`Status diubah menjadi ${status_bayar}`);
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function tugaskanAduan(id_aduan) {
+      const petugas_id = document.getElementById(`assign_${id_aduan}`).value;
+      try {
+        await apiPost({ action: "tugaskan_aduan", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_aduan, petugas_id });
+        toast(`Tugas ${id_aduan} dikirim ke ${petugas_id}`);
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function ajukanPenggantian(id_aduan) {
+      const alasan = prompt("Alasan pengajuan penggantian petugas:");
+      if (!alasan) return;
+      try {
+        await apiPost({ action: "ajukan_penggantian", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_aduan, alasan });
+        toast("Pengajuan penggantian terkirim.");
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function prosesPenggantian(id_aduan, setujui) {
+      const petugas_baru = setujui ? document.getElementById(`assign_${id_aduan}`).value : "";
+      try {
+        await apiPost({ action: "proses_penggantian", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_aduan, setujui, petugas_baru });
+        toast(setujui ? "Penggantian disetujui." : "Penggantian ditolak.");
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function selesaiAduan(id_aduan) {
+      const catatan_selesai = prompt("Catatan penyelesaian:") || "Selesai diperbaiki";
+      try {
+        await apiPost({ action: "update_status_aduan", id_user: STATE.session.ID_User, pin: STATE.session.PIN, id_aduan, status: "SELESAI", catatan_selesai });
+        toast(`Aduan ${id_aduan} selesai.`);
+        await refreshAll();
+      } catch (err) { toast(err.message); }
+    }
+
+    function kirimWaPetugas(id_aduan) {
+      const a = (STATE.aduan || []).find(x => x.ID_Aduan === id_aduan);
+      const u = (STATE.users || []).find(x => x.ID_User === (a && a.Petugas_Assigned));
+      if (!a || !u || !u.No_WA) return toast("Nomor WA petugas tidak tersedia.");
+      const teks = `Tugas PDAM Wonorejo (${a.ID_Aduan})\nKategori: ${a.Kategori}\nLokasi: ${a.Patokan_Lokasi || a.ID_Pelanggan}\nMaps: ${a.Link_Maps || "-"}`;
+      window.open(`https://wa.me/${u.No_WA}?text=${encodeURIComponent(teks)}`, "_blank");
+    }
+
+    async function simpanTarifMaster() {
+      try {
+        await apiPost({
+          action: "update_tarif_master",
+          id_user: STATE.session.ID_User,
+          pin: STATE.session.PIN,
+          tarif: {
+            ID_Tarif: "TRF-" + new Date().toISOString().slice(0, 7),
+            Tarif_0_10: Number(document.getElementById("trf0_10").value),
+            Tarif_11_20: Number(document.getElementById("trf11_20").value),
+            Tarif_Diatas_20: Number(document.getElementById("trf20").value),
+            Abonemen: Number(document.getElementById("trfAbonemen").value),
+            Banner_Aktif: document.getElementById("trfBanner").value,
+            Info_Rekening: document.getElementById("trfRek").value,
+            Teks_Pengumuman: document.getElementById("trfPengumuman").value
+          }
+        });
+        toast("Pengaturan Master Key tersimpan.");
+        await refreshAll();
+        await loadAuditLog();
+      } catch (err) { toast(err.message); }
+    }
+
+    async function loadAuditLog() {
+      try {
+        const res = await apiPost({ action: "get_audit_log", id_user: STATE.session.ID_User, pin: STATE.session.PIN });
+        document.getElementById("auditBody").innerHTML = (res.logs || []).map(l => `<tr>
+          <td>${l.Timestamp}</td><td>${l.ID_User}</td><td>${l.Role}</td>
+          <td>${l.Aksi}</td><td>${l.Target_ID}</td><td>${l.Detail_Perubahan}</td>
+        </tr>`).join("");
+      } catch (err) { toast(err.message); }
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
